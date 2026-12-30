@@ -2,81 +2,116 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#d95f87" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="قلب القرآن" />
-  <title>قلب القرآن — متتبع، الحفظ والتلوين</title>
+  <title>قلب القرآن — متتبع الحفظ والتلوين</title>
   <style>
     :root {
-      --bg: #fff8fa;
+      --bg: #fff6f9;
       --card: #ffffff;
       --ink: #2b1d24;
-      --muted: #6f5a64;
+      --muted: #765f69;
       --accent: #d95f87;
       --accent-soft: #fde7ef;
-      --border: #f0d6e0;
+      --border: #f0d4de;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    html, body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      padding: 0;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.5;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      line-height: 1.4;
+      overflow-x: hidden;
     }
     .app {
-      max-width: 960px;
+      width: 100%;
+      max-width: 920px;
       margin: 0 auto;
-      padding: 14px;
+      padding: 10px 10px calc(24px + env(safe-area-inset-bottom));
       display: grid;
-      gap: 12px;
+      gap: 10px;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px 16px;
-      box-shadow: 0 6px 20px rgba(217, 95, 135, 0.06);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 4px 16px rgba(217, 95, 135, 0.06);
     }
     .header {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
+      flex-direction: column;
       gap: 10px;
     }
-    .title-group h1 { margin: 0; font-size: 1.3rem; }
-    .title-group p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: #b43c67;
+    }
+    .title-group p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
     button, .file-label {
       border: 1px solid var(--border);
       background: #fff;
       color: var(--ink);
       border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 0.88rem;
+      padding: 9px 10px;
+      min-height: 40px;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    button:active, .file-label:active {
+      transform: scale(0.96);
     }
     button.primary {
       background: var(--accent);
       color: #fff;
       border-color: var(--accent);
     }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .progress-wrap { margin-top: 10px; }
+    button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #9e2952;
+    }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .progress-wrap { margin-top: 8px; }
     .progress-meta {
       display: flex;
       justify-content: space-between;
-      font-size: 0.88rem;
-      margin-bottom: 6px;
+      font-size: 0.82rem;
+      margin-bottom: 5px;
       color: var(--muted);
+      font-weight: 600;
     }
     .bar {
       height: 10px;
@@ -87,109 +122,210 @@
     .bar > div {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #e57ba0, #c84b76);
+      background: linear-gradient(90deg, #e982a6, #c84b76);
       transition: width 0.25s ease;
     }
-    .tabs { display: flex; gap: 8px; }
-    .tabs button.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #9e2952;
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
     }
     .toolbar {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
       gap: 10px;
     }
-    .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .colors-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0;
+    }
+    .swatches {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
     .swatch {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
+      min-height: 32px;
+      min-width: 32px;
       border-radius: 50%;
       border: 2px solid #fff;
       box-shadow: 0 0 0 1.5px #d4b5c2;
       padding: 0;
     }
-    .swatch.active { box-shadow: 0 0 0 3px var(--ink); }
+    .swatch.active {
+      box-shadow: 0 0 0 3px var(--ink);
+      transform: scale(1.08);
+    }
+    #customColor {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: none;
+      padding: 0;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .tools-extra {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
     .canvas-stage {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      padding: 10px 6px;
     }
-    .surah-grid {
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* حاوية شكل القلب الحقيقي */
+    .heart-scroll {
       width: 100%;
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-      gap: 6px;
-    }
-    .surah-btn {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
       justify-content: center;
-      padding: 7px 6px;
-      font-size: 0.8rem;
-      border-radius: 10px;
-      background: #fff;
+      padding: 4px 0;
     }
+    .heart-grid {
+      display: grid;
+      grid-template-columns: repeat(13, minmax(0, 1fr));
+      gap: 3px;
+      width: 100%;
+      max-width: 780px;
+      min-width: 336px; /* يضمن وضوح أسماء السور على الشاشات الصغيرة */
+    }
+    .surah-cell {
+      aspect-ratio: 1 / 0.92;
+      border: 1px solid #ecc6d4;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 1px;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.05;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(217, 95, 135, 0.08);
+    }
+    .surah-cell .num {
+      font-size: clamp(0.42rem, 1.3vw, 0.62rem);
+      opacity: 0.7;
+      font-weight: 700;
+    }
+    .surah-cell .name {
+      font-size: clamp(0.44rem, 1.45vw, 0.68rem);
+      font-weight: 700;
+      word-break: keep-all;
+      white-space: nowrap;
+    }
+    .empty-cell {
+      pointer-events: none;
+    }
+
     canvas#imageCanvas {
       max-width: 100%;
       height: auto;
-      border-radius: 14px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      touch-action: manipulation;
     }
-    .hint { font-size: 0.82rem; color: var(--muted); }
     input[type="file"] { display: none; }
+
+    @media (min-width: 640px) {
+      .header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .actions {
+        display: flex;
+      }
+      .toolbar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .heart-grid {
+        gap: 5px;
+      }
+      .surah-cell {
+        border-radius: 10px;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="app">
     <section class="card">
       <div class="header">
-        <div class="title-group">
-          <h1>قلب القرآن</h1>
-          <p>متتبع حفظ وتلوين السور — نسخة مستقلة (PWA)</p>
+        <div class="title-row">
+          <div class="title-group">
+            <h1>قلب القرآن</h1>
+            <p>114 سورة في شكل قلب للتلوين ومتابعة الحفظ</p>
+          </div>
+          <button id="installBtn" class="primary" hidden>تثبيت</button>
         </div>
         <div class="actions">
-          <button id="installBtn" class="primary" hidden>تثبيت التطبيق</button>
           <button id="undoBtn" disabled>تراجع</button>
-          <button id="exportBtn">حفظ صورة PNG</button>
+          <button id="exportBtn" class="primary">حفظ PNG</button>
           <button id="resetBtn">إعادة ضبط</button>
         </div>
       </div>
       <div class="progress-wrap">
         <div class="progress-meta">
           <span id="progressText">0 / 114 سورة (0%)</span>
-          <span id="pwaStatus">جاهز للعمل</span>
+          <span id="pwaStatus">محفوظ تلقائياً</span>
         </div>
         <div class="bar"><div id="progressBar"></div></div>
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" style="padding:8px;">
       <div class="tabs">
-        <button id="tabSurahs" class="active">السور الـ 114</button>
+        <button id="tabSurahs" class="active">قلب السور الـ 114</button>
         <button id="tabImage">تلوين صورتي (دلو)</button>
       </div>
     </section>
 
     <section class="card toolbar">
-      <div class="swatches" id="swatches"></div>
-      <input type="color" id="customColor" value="#f4a6c1" title="لون مخصص" />
-      <button id="eraserBtn">ممحاة</button>
-      <label class="file-label" id="uploadLabel" style="display:none;">
-        رفع صورة القلب
-        <input type="file" id="imageInput" accept="image/*" />
-      </label>
-      <label id="tolWrap" style="display:none; font-size:0.85rem; color:var(--muted);">
-        حساسية الحدود:
-        <input type="range" id="tolerance" min="5" max="90" value="35" />
-      </label>
+      <div class="colors-row">
+        <div class="swatches" id="swatches"></div>
+        <input type="color" id="customColor" value="#f4a6c1" title="لون مخصص" />
+      </div>
+      <div class="tools-extra">
+        <button id="eraserBtn">ممحاة</button>
+        <label class="file-label" id="uploadLabel" style="display:none;">
+          رفع صورة
+          <input type="file" id="imageInput" accept="image/*" />
+        </label>
+        <label id="tolWrap" style="display:none; font-size:0.8rem; color:var(--muted); align-items:center; gap:6px;">
+          الحساسية:
+          <input type="range" id="tolerance" min="5" max="90" value="35" />
+        </label>
+      </div>
     </section>
 
     <section class="card canvas-stage" id="surahsPanel">
-      <div class="hint">اضغطي على اسم السورة لتلوينها وحفظ تقدمك تلقائياً.</div>
-      <div class="surah-grid" id="surahGrid"></div>
+      <div class="hint">اضغطي على أي خانة في القلب لتلوين السورة. (يمكنك السحب أفقياً إذا كانت الشاشة صغيرة)</div>
+      <div class="heart-scroll">
+        <div class="heart-grid" id="heartGrid"></div>
+      </div>
     </section>
 
     <section class="card canvas-stage" id="imagePanel" style="display:none;">
@@ -214,6 +350,22 @@
       "المسد","الإخلاص","الفلق","الناس"
     ];
 
+    // خريطة قلب حقيقية (13 عمود × 13 صف) مجموع خاناتها = 114 سورة بالضبط
+    const HEART_MAP = [
+      "..111...111..", // 6
+      ".11111.11111.", // 10 (16)
+      "1111111111111", // 13 (29)
+      "1111111111111", // 13 (42)
+      "1111111111111", // 13 (55)
+      "1111111111111", // 13 (68)
+      ".11111111111.", // 11 (79)
+      ".11111111111.", // 11 (90)
+      "..111111111..", // 9  (99)
+      "...1111111...", // 7  (106)
+      "....11111....", // 5  (111)
+      ".....111.....", // 3  (114)
+    ];
+
     const COLORS = ["#f4a6c1","#e57399","#f6bd8c","#f2d06b","#8fd3c7","#9ec5f8","#c5a3f5","#88cfa0"];
     const STORAGE_KEY = "quran_heart_colored_v1";
 
@@ -226,7 +378,6 @@
       imgHistory: []
     };
 
-    // توليد أيقونة PNG و Manifest ديناميكي عبر Blob URL
     function setupManifest() {
       try {
         const iconCanvas = document.createElement("canvas");
@@ -249,7 +400,7 @@
           short_name: "قلب القرآن",
           start_url: "./",
           display: "standalone",
-          background_color: "#fff8fa",
+          background_color: "#fff6f9",
           theme_color: "#d95f87",
           dir: "rtl",
           lang: "ar",
@@ -283,7 +434,7 @@
     const customColorEl = document.getElementById("customColor");
     const eraserBtn = document.getElementById("eraserBtn");
     const undoBtn = document.getElementById("undoBtn");
-    const surahGrid = document.getElementById("surahGrid");
+    const heartGrid = document.getElementById("heartGrid");
 
     function renderSwatches() {
       swatchesEl.innerHTML = "";
@@ -327,24 +478,36 @@
       undoBtn.disabled = state.mode === "surahs" ? state.history.length === 0 : state.imgHistory.length === 0;
     }
 
-    function renderSurahs() {
-      surahGrid.innerHTML = "";
-      SURAHS.forEach((name, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "surah-btn";
-        btn.textContent = `${idx + 1}. ${name}`;
-        if (state.colored[idx]) {
-          btn.style.background = state.colored[idx];
-          btn.style.borderColor = "transparent";
+    function renderHeartSurahs() {
+      heartGrid.innerHTML = "";
+      let surahIdx = 0;
+
+      HEART_MAP.forEach((row) => {
+        for (let c = 0; c < row.length; c++) {
+          if (row[c] === "1" && surahIdx < SURAHS.length) {
+            const idx = surahIdx++;
+            const name = SURAHS[idx];
+            const btn = document.createElement("button");
+            btn.className = "surah-cell";
+            btn.innerHTML = `<span class="num">${idx + 1}</span><span class="name">${name}</span>`;
+            if (state.colored[idx]) {
+              btn.style.background = state.colored[idx];
+              btn.style.borderColor = "rgba(0,0,0,0.08)";
+            }
+            btn.addEventListener("click", () => {
+              state.history.push({ ...state.colored });
+              if (state.eraser) delete state.colored[idx];
+              else state.colored[idx] = state.color;
+              saveProgress();
+              renderHeartSurahs();
+            });
+            heartGrid.appendChild(btn);
+          } else {
+            const empty = document.createElement("div");
+            empty.className = "empty-cell";
+            heartGrid.appendChild(empty);
+          }
         }
-        btn.addEventListener("click", () => {
-          state.history.push({ ...state.colored });
-          if (state.eraser) delete state.colored[idx];
-          else state.colored[idx] = state.color;
-          saveProgress();
-          renderSurahs();
-        });
-        surahGrid.appendChild(btn);
       });
       updateProgress();
     }
@@ -422,7 +585,7 @@
       if (state.mode === "surahs" && state.history.length) {
         state.colored = state.history.pop();
         saveProgress();
-        renderSurahs();
+        renderHeartSurahs();
       } else if (state.mode === "image" && state.imgHistory.length) {
         ictx.putImageData(state.imgHistory.pop(), 0, 0);
         updateProgress();
@@ -435,13 +598,14 @@
         state.history.push({ ...state.colored });
         state.colored = {};
         saveProgress();
-        renderSurahs();
+        renderHeartSurahs();
       } else {
         ictx.fillStyle = "#ffffff";
         ictx.fillRect(0, 0, imgCanvas.width, imgCanvas.height);
       }
     });
 
+    // تصدير PNG بنفس شكل القلب
     document.getElementById("exportBtn").addEventListener("click", () => {
       const a = document.createElement("a");
       a.download = "quran-heart.png";
@@ -451,25 +615,45 @@
         return;
       }
       const c = document.createElement("canvas");
-      c.width = 900; c.height = 1100;
+      const cellW = 78, cellH = 70, gap = 6, padX = 40, padTop = 100;
+      c.width = padX * 2 + 13 * cellW + 12 * gap;
+      c.height = padTop + HEART_MAP.length * cellH + (HEART_MAP.length - 1) * gap + 60;
       const g = c.getContext("2d");
-      g.fillStyle = "#fff8fa";
+
+      g.fillStyle = "#fff6f9";
       g.fillRect(0, 0, c.width, c.height);
-      g.fillStyle = "#2b1d24";
-      g.font = "bold 36px sans-serif";
+      g.fillStyle = "#b43c67";
+      g.font = "bold 40px sans-serif";
       g.textAlign = "center";
-      g.fillText("قلب القرآن", c.width / 2, 60);
-      SURAHS.forEach((name, i) => {
-        const col = i % 6, row = Math.floor(i / 6);
-        const x = 30 + col * 140, y = 100 + row * 50;
-        g.fillStyle = state.colored[i] || "#ffffff";
-        g.fillRect(x, y, 132, 42);
-        g.strokeStyle = "#e6c6d2";
-        g.strokeRect(x, y, 132, 42);
-        g.fillStyle = "#2b1d24";
-        g.font = "16px sans-serif";
-        g.fillText(`${i + 1}. ${name}`, x + 66, y + 26);
+      g.fillText("قلب القرآن", c.width / 2, 58);
+
+      let sIdx = 0;
+      HEART_MAP.forEach((row, r) => {
+        for (let col = 0; col < row.length; col++) {
+          if (row[col] === "1" && sIdx < SURAHS.length) {
+            const idx = sIdx++;
+            // رسم من اليمين إلى اليسار
+            const drawCol = 12 - col;
+            const x = padX + drawCol * (cellW + gap);
+            const y = padTop + r * (cellH + gap);
+
+            g.fillStyle = state.colored[idx] || "#ffffff";
+            g.beginPath();
+            g.roundRect(x, y, cellW, cellH, 12);
+            g.fill();
+            g.strokeStyle = "#ecc6d4";
+            g.lineWidth = 2;
+            g.stroke();
+
+            g.fillStyle = "#2b1d24";
+            g.font = "bold 12px sans-serif";
+            g.fillText(`${idx + 1}`, x + cellW / 2, y + 24);
+            g.font = "bold 14px sans-serif";
+            g.fillText(SURAHS[idx], x + cellW / 2, y + 46);
+          }
+        }
       });
+
       a.href = c.toDataURL("image/png");
       a.click();
     });
@@ -498,7 +682,7 @@
     });
 
     renderSwatches();
-    renderSurahs();
+    renderHeartSurahs();
   </script>
 </body>
 </html>
