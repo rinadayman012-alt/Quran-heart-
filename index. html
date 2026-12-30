@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#d95f87" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="قلب القرآن" />
+  <title>قلب القرآن — متتبع الحفظ والتلوين</title>
+  <style>
+    :root {
+      --bg: #fff8fa;
+      --card: #ffffff;
+      --ink: #2b1d24;
+      --muted: #6f5a64;
+      --accent: #d95f87;
+      --accent-soft: #fde7ef;
+      --border: #f0d6e0;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 6px 20px rgba(217, 95, 135, 0.06);
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .title-group h1 { margin: 0; font-size: 1.3rem; }
+    .title-group p { margin: 2px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .file-label {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .progress-wrap { margin-top: 10px; }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+    .bar {
+      height: 10px;
+      background: var(--accent-soft);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar > div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #e57ba0, #c84b76);
+      transition: width 0.25s ease;
+    }
+    .tabs { display: flex; gap: 8px; }
+    .tabs button.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #9e2952;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1.5px #d4b5c2;
+      padding: 0;
+    }
+    .swatch.active { box-shadow: 0 0 0 3px var(--ink); }
+    .canvas-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .surah-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 6px;
+    }
+    .surah-btn {
+      justify-content: center;
+      padding: 7px 6px;
+      font-size: 0.8rem;
+      border-radius: 10px;
+      background: #fff;
+    }
+    canvas#imageCanvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      touch-action: manipulation;
+    }
+    .hint { font-size: 0.82rem; color: var(--muted); }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="card">
+      <div class="header">
+        <div class="title-group">
+          <h1>قلب القرآن</h1>
+          <p>متتبع حفظ وتلوين السور — نسخة مستقلة (PWA)</p>
+        </div>
+        <div class="actions">
+          <button id="installBtn" class="primary" hidden>تثبيت التطبيق</button>
+          <button id="undoBtn" disabled>تراجع</button>
+          <button id="exportBtn">حفظ صورة PNG</button>
+          <button id="resetBtn">إعادة ضبط</button>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="progressText">0 / 114 سورة (0%)</span>
+          <span id="pwaStatus">جاهز للعمل</span>
+        </div>
+        <div class="bar"><div id="progressBar"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button id="tabSurahs" class="active">السور الـ 114</button>
+        <button id="tabImage">تلوين صورتي (دلو)</button>
+      </div>
+    </section>
+
+    <section class="card toolbar">
+      <div class="swatches" id="swatches"></div>
+      <input type="color" id="customColor" value="#f4a6c1" title="لون مخصص" />
+      <button id="eraserBtn">ممحاة</button>
+      <label class="file-label" id="uploadLabel" style="display:none;">
+        رفع صورة القلب
+        <input type="file" id="imageInput" accept="image/*" />
+      </label>
+      <label id="tolWrap" style="display:none; font-size:0.85rem; color:var(--muted);">
+        حساسية الحدود:
+        <input type="range" id="tolerance" min="5" max="90" value="35" />
+      </label>
+    </section>
+
+    <section class="card canvas-stage" id="surahsPanel">
+      <div class="hint">اضغطي على اسم السورة لتلوينها وحفظ تقدمك تلقائياً.</div>
+      <div class="surah-grid" id="surahGrid"></div>
+    </section>
+
+    <section class="card canvas-stage" id="imagePanel" style="display:none;">
+      <div class="hint">ارفعي صورة اللوحة ثم اضغطي داخل أي جزء لتعبئته باللون.</div>
+      <canvas id="imageCanvas" width="720" height="960"></canvas>
+    </section>
+  </div>
+
+  <script>
+    const SURAHS = [
+      "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
+      "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
+      "الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
+      "لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
+      "فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
+      "الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
+      "الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
+      "نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
+      "التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
+      "الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
+      "القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
+      "المسد","الإخلاص","الفلق","الناس"
+    ];
+
+    const COLORS = ["#f4a6c1","#e57399","#f6bd8c","#f2d06b","#8fd3c7","#9ec5f8","#c5a3f5","#88cfa0"];
+    const STORAGE_KEY = "quran_heart_colored_v1";
+
+    let state = {
+      colored: JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"),
+      color: COLORS[0],
+      eraser: false,
+      mode: "surahs",
+      history: [],
+      imgHistory: []
+    };
+
+    // توليد أيقونة PNG و Manifest ديناميكي عبر Blob URL
+    function setupManifest() {
+      try {
+        const iconCanvas = document.createElement("canvas");
+        iconCanvas.width = 192;
+        iconCanvas.height = 192;
+        const ictx = iconCanvas.getContext("2d");
+        ictx.fillStyle = "#d95f87";
+        ictx.beginPath();
+        ictx.roundRect(0, 0, 192, 192, 42);
+        ictx.fill();
+        ictx.fillStyle = "#ffffff";
+        ictx.font = "bold 76px sans-serif";
+        ictx.textAlign = "center";
+        ictx.textBaseline = "middle";
+        ictx.fillText("♥", 96, 102);
+        const iconUrl = iconCanvas.toDataURL("image/png");
+
+        const manifest = {
+          name: "قلب القرآن",
+          short_name: "قلب القرآن",
+          start_url: "./",
+          display: "standalone",
+          background_color: "#fff8fa",
+          theme_color: "#d95f87",
+          dir: "rtl",
+          lang: "ar",
+          icons: [{ src: iconUrl, sizes: "192x192", type: "image/png" }]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (_) {}
+    }
+    setupManifest();
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById("installBtn");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.hidden = false;
+    });
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.hidden = true;
+    });
+
+    const swatchesEl = document.getElementById("swatches");
+    const customColorEl = document.getElementById("customColor");
+    const eraserBtn = document.getElementById("eraserBtn");
+    const undoBtn = document.getElementById("undoBtn");
+    const surahGrid = document.getElementById("surahGrid");
+
+    function renderSwatches() {
+      swatchesEl.innerHTML = "";
+      COLORS.forEach((hex) => {
+        const b = document.createElement("button");
+        b.className = "swatch" + (!state.eraser && state.color === hex ? " active" : "");
+        b.style.background = hex;
+        b.addEventListener("click", () => {
+          state.eraser = false;
+          state.color = hex;
+          eraserBtn.classList.remove("active");
+          renderSwatches();
+        });
+        swatchesEl.appendChild(b);
+      });
+    }
+
+    customColorEl.addEventListener("input", (e) => {
+      state.eraser = false;
+      state.color = e.target.value;
+      eraserBtn.classList.remove("active");
+      renderSwatches();
+    });
+
+    eraserBtn.addEventListener("click", () => {
+      state.eraser = !state.eraser;
+      eraserBtn.classList.toggle("active", state.eraser);
+      renderSwatches();
+    });
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.colored));
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const count = Object.keys(state.colored).length;
+      const pct = Math.round((count / SURAHS.length) * 100);
+      document.getElementById("progressText").textContent = `${count} / ${SURAHS.length} سورة (${pct}%)`;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+      undoBtn.disabled = state.mode === "surahs" ? state.history.length === 0 : state.imgHistory.length === 0;
+    }
+
+    function renderSurahs() {
+      surahGrid.innerHTML = "";
+      SURAHS.forEach((name, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "surah-btn";
+        btn.textContent = `${idx + 1}. ${name}`;
+        if (state.colored[idx]) {
+          btn.style.background = state.colored[idx];
+          btn.style.borderColor = "transparent";
+        }
+        btn.addEventListener("click", () => {
+          state.history.push({ ...state.colored });
+          if (state.eraser) delete state.colored[idx];
+          else state.colored[idx] = state.color;
+          saveProgress();
+          renderSurahs();
+        });
+        surahGrid.appendChild(btn);
+      });
+      updateProgress();
+    }
+
+    // وضع الصورة (Flood Fill)
+    const imgCanvas = document.getElementById("imageCanvas");
+    const ictx = imgCanvas.getContext("2d", { willReadFrequently: true });
+    ictx.fillStyle = "#ffffff";
+    ictx.fillRect(0, 0, imgCanvas.width, imgCanvas.height);
+
+    document.getElementById("imageInput").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(imgCanvas.width / img.width, imgCanvas.height / img.height);
+          const w = img.width * scale;
+          const h = img.height * scale;
+          ictx.fillStyle = "#ffffff";
+          ictx.fillRect(0, 0, imgCanvas.width, imgCanvas.height);
+          ictx.drawImage(img, (imgCanvas.width - w) / 2, (imgCanvas.height - h) / 2, w, h);
+          state.imgHistory = [];
+          updateProgress();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function hexToRgb(hex) {
+      const n = parseInt(hex.replace("#", ""), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    imgCanvas.addEventListener("click", (e) => {
+      const rect = imgCanvas.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * imgCanvas.width);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * imgCanvas.height);
+      const tol = Number(document.getElementById("tolerance").value);
+      const imgData = ictx.getImageData(0, 0, imgCanvas.width, imgCanvas.height);
+      const data = imgData.data;
+
+      state.imgHistory.push(new ImageData(new Uint8ClampedArray(data), imgCanvas.width, imgCanvas.height));
+
+      const startIdx = (y * imgCanvas.width + x) * 4;
+      const sr = data[startIdx], sg = data[startIdx + 1], sb = data[startIdx + 2];
+      const [fr, fg, fb] = state.eraser ? [255, 255, 255] : hexToRgb(state.color);
+
+      const match = (i) =>
+        Math.abs(data[i] - sr) <= tol &&
+        Math.abs(data[i + 1] - sg) <= tol &&
+        Math.abs(data[i + 2] - sb) <= tol;
+
+      const visited = new Uint8Array(imgCanvas.width * imgCanvas.height);
+      const stack = [x, y];
+      while (stack.length) {
+        const cy = stack.pop();
+        const cx = stack.pop();
+        if (cx < 0 || cy < 0 || cx >= imgCanvas.width || cy >= imgCanvas.height) continue;
+        const p = cy * imgCanvas.width + cx;
+        if (visited[p]) continue;
+        visited[p] = 1;
+        const idx = p * 4;
+        if (!match(idx)) continue;
+        data[idx] = fr; data[idx + 1] = fg; data[idx + 2] = fb; data[idx + 3] = 255;
+        stack.push(cx + 1, cy, cx - 1, cy, cx, cy + 1, cx, cy - 1);
+      }
+      ictx.putImageData(imgData, 0, 0);
+      updateProgress();
+    });
+
+    undoBtn.addEventListener("click", () => {
+      if (state.mode === "surahs" && state.history.length) {
+        state.colored = state.history.pop();
+        saveProgress();
+        renderSurahs();
+      } else if (state.mode === "image" && state.imgHistory.length) {
+        ictx.putImageData(state.imgHistory.pop(), 0, 0);
+        updateProgress();
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("هل تريدين مسح كل التلوين؟")) return;
+      if (state.mode === "surahs") {
+        state.history.push({ ...state.colored });
+        state.colored = {};
+        saveProgress();
+        renderSurahs();
+      } else {
+        ictx.fillStyle = "#ffffff";
+        ictx.fillRect(0, 0, imgCanvas.width, imgCanvas.height);
+      }
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = "quran-heart.png";
+      if (state.mode === "image") {
+        a.href = imgCanvas.toDataURL("image/png");
+        a.click();
+        return;
+      }
+      const c = document.createElement("canvas");
+      c.width = 900; c.height = 1100;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff8fa";
+      g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#2b1d24";
+      g.font = "bold 36px sans-serif";
+      g.textAlign = "center";
+      g.fillText("قلب القرآن", c.width / 2, 60);
+      SURAHS.forEach((name, i) => {
+        const col = i % 6, row = Math.floor(i / 6);
+        const x = 30 + col * 140, y = 100 + row * 50;
+        g.fillStyle = state.colored[i] || "#ffffff";
+        g.fillRect(x, y, 132, 42);
+        g.strokeStyle = "#e6c6d2";
+        g.strokeRect(x, y, 132, 42);
+        g.fillStyle = "#2b1d24";
+        g.font = "16px sans-serif";
+        g.fillText(`${i + 1}. ${name}`, x + 66, y + 26);
+      });
+      a.href = c.toDataURL("image/png");
+      a.click();
+    });
+
+    const tabSurahs = document.getElementById("tabSurahs");
+    const tabImage = document.getElementById("tabImage");
+    tabSurahs.addEventListener("click", () => {
+      state.mode = "surahs";
+      tabSurahs.classList.add("active");
+      tabImage.classList.remove("active");
+      document.getElementById("surahsPanel").style.display = "flex";
+      document.getElementById("imagePanel").style.display = "none";
+      document.getElementById("uploadLabel").style.display = "none";
+      document.getElementById("tolWrap").style.display = "none";
+      updateProgress();
+    });
+    tabImage.addEventListener("click", () => {
+      state.mode = "image";
+      tabImage.classList.add("active");
+      tabSurahs.classList.remove("active");
+      document.getElementById("surahsPanel").style.display = "none";
+      document.getElementById("imagePanel").style.display = "flex";
+      document.getElementById("uploadLabel").style.display = "inline-flex";
+      document.getElementById("tolWrap").style.display = "inline-flex";
+      updateProgress();
+    });
+
+    renderSwatches();
+    renderSurahs();
+  </script>
+</body>
+</html>
